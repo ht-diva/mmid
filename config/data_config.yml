@@ -1,0 +1,37 @@
+modality_1:
+  dataset_A:
+    path: /path/to/modality_1/dataset_A/modality_1_dataset_A.csv  # path
+    cov:  # covariates (features) to consider; leave it blank to consider all the features of the dataset
+      - feature_alpha
+      - feature_beta
+    # Number of factors the dataset contributes to in the integration (e.g., number of principal components, a-priori contribution to MOFA factors number, ...)
+    # <=0 for not including the dataset in the integration and risk analyses
+    # >0 for including the dataset in the integration and risk analyses
+    # Note: The exact value >0 is ignored if the chosen integration method selects the (optimal) number of factors based on specific criteria
+    n_factors: 1
+    type: continuous  # valid options are continuous, binary, count
+  dataset_B:
+    path: /path/to/modality_1/dataset_B/modality_1_dataset_B.csv
+    cov:
+    n_factors: 0
+    type: continuous
+modality_2:
+  dataset_C:
+    path: /path/to/modality_2/dataset_C/modality_2_dataset_C.csv
+    cov:
+    n_factors: 4
+    type: continuous
+  dataset_D:
+    path: /path/to/modality_2/dataset_D/modality_2_dataset_D.csv
+    cov:
+      - feature_gamma
+      - feature_delta
+      - feature_epsilon
+    n_factors: 2
+    type: continuous
+modality_3:
+  dataset_E:
+    path: /path/to/modality_3/dataset_E/modality_3_dataset_E.csv
+    cov:
+    n_factors: 10
+    type: continuous
