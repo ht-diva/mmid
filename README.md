@@ -1,6 +1,16 @@
 # mmid
 A Python package for Multi-Modal Integration and Downstream analyses for healthcare analytics
 
+* [mmid](#mmid)
+    * [Getting started](#getting-started)
+        * [Requirements](#requirements)
+        * [Installation](#installation)
+        * [Run integration and downstream analysis](#run-integration-and-downstream-analysis)
+    * [Data format](#data-format)
+        * [Configuration files](#configuration-files)
+        * [Input datasets](#input-datasets)
+        * [Optional inputs](#optional-inputs)
+
 
 
 ## Getting started
@@ -22,7 +32,7 @@ pip install git+https://github.com/andmarver/mmid
 
 
 ### Run integration and downstream analysis
-*mmid* runs in Python with a single function call. The datasets to analyze and the selected integration and downstream algorithms are passed to the function through [configuration files](https://github.com/andmarver/mmid/blob/main/README.md#configuration-files).
+*mmid* runs in Python with a single function call. The datasets to analyze and the selected integration and downstream algorithms are passed to the function through [configuration files](#configuration-files).
 
 Here is an example:
 
@@ -42,7 +52,7 @@ mmid(config_data="/path/to/data_config/data_config.yml",
 The function has the following parameters:
 
 | Parameter name | Format | Default | Description | Example |
-| ------- | ------ | ----------- | ------- |
+| -------------- | ------ | ------- | ----------- | ------- |
 | **`config_data`** | Path | | Fully-qualified path of the yaml data configuration file | `"/path/to/data_config/data_config.yml"` |
 | **`config_model`** | Path | | Fully-qualified path of the yaml model configuration file | `"/path/to/model_config/model_config.yaml"` |
 | **`cohort_path`** | Path | | Path of the `cohort_file`'s directory | `"/path/to/cohort/"` |
