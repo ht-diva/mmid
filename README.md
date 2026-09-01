@@ -1,5 +1,11 @@
 # mmid
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.7](https://img.shields.io/badge/python-3.7-blue.svg)](https://www.python.org/downloads/)
+
 A Python package for Multi-Modal Integration and Downstream analyses for healthcare analytics
+
+Official implementation of the paper ["mmid: Multi-Modal Integration and Downstream analyses for healthcare analytics in Python"](https://doi.org/10.48550/arXiv.2604.08334) (arXiv 2026)
 
 * [mmid](#mmid)
     * [Getting started](#getting-started)
@@ -11,6 +17,8 @@ A Python package for Multi-Modal Integration and Downstream analyses for healthc
         * [Input datasets](#input-datasets)
         * [Optional inputs](#optional-inputs)
     * [Examples](#examples)
+    * [Citation](#citation)
+    * [License](#license)
 
 
 
@@ -136,11 +144,33 @@ Users can optionally specify:
 # Activate existing conda environment with mmid already installed (recommended)
 conda activate mmid
 
-# Move to the examples directory
+# Navigate to the examples directory
 cd examples/
 
 # Run the example script
 python example.py
 ```
 
-The example scripts rely on some [(mockup) input datasets](examples/input/) and [configuration files](examples/config/) to run the analyses, and save results in the [output directory](examples/output/).
+The example scripts rely on some [(simulated mockup) input datasets](examples/input/) and [configuration files](examples/config/) to run the analyses, and save results in the [output directory](examples/output/).
+
+
+
+## Citation
+If you use *mmid* in your research, please cite:
+
+```bibtex
+@misc{vergani2026mmidmultimodalintegrationdownstream,
+      title={mmid: Multi-Modal Integration and Downstream analyses for healthcare analytics in Python}, 
+      author={Andrea Mario Vergani and Valeria Iapaolo and Emanuele Di Angelantonio and Marco Masseroli and Francesca Ieva},
+      year={2026},
+      eprint={2604.08334},
+      archivePrefix={arXiv},
+      primaryClass={stat.CO},
+      url={https://arxiv.org/abs/2604.08334}, 
+}
+```
+
+
+
+## License
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
