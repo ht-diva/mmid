@@ -1,0 +1,18 @@
+mri:
+  cardiac_meas:
+    path: input/mm_data/cardiac_meas.csv
+    cov:
+    n_factors: 7
+    type: continuous
+geno:
+  prs_panel:
+    path: input/mm_data/prs_panel.csv
+    cov:
+    n_factors: 7
+    type: continuous
+ecg:
+  ecg_meas:
+    path: input/mm_data/ecg_meas.csv
+    cov:
+    n_factors: 6
+    type: continuous

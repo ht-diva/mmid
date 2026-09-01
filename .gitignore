@@ -1,2 +1,6 @@
+build/
+src/
+!src/mmid/
 *.pkl
 *.hdf5
+integrated_df.csv

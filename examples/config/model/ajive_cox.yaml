@@ -1,0 +1,103 @@
+integration:
+# One (and only one) integration method must have "use: True"
+  mofa:  # Multi-Omics Factor Analysis (MOFA) [https://biofam.github.io/MOFA2/]
+    use: False  # only possible with at least two modalities
+    params:  # only considered if "use: True"
+      dropR2: 0.05  # explained R2 (float fraction) stopping factor when integrating by MOFA; <=0 for ignoring the stopping criterion based on R2
+      dropR2_posteriori: True  # whether to consider the MOFA stopping criterion based on R2 a posteriori (if True) or during training (if False)
+      data_df: True  # whether to load data to MOFA object in dataframe format (if True) or in matrix format (if False)
+  ajive:  # Angle-based Joint and Individual Variation Explained (AJIVE)
+    use: True  # only possible with at least two modalities
+    params:  # https://mvlearn.github.io/references/decomposition.html#angle-based-joint-and-individual-variation-explained-ajive
+      n_elbows: 0  # number of elbows for elbow method to estimate initial ranks guesses of the views; <=0 for ignoring it and providing initial ranks guesses explicitly (from data_config.yml)
+  concat:  # Concatenation
+    use: False
+    params:
+      pca: True  # whether to consider Principal Components of modality datasets [https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html]
+prediction:
+# One (and only one) downstream algorithm must have "use: True"
+  cox:  # Cox Proportional hazards model (SURVIVAL)
+    use: True
+    params:  # https://lifelines.readthedocs.io/en/latest/fitters/regression/CoxPHFitter.html
+      penalizer: 0.0  # regularization coefficient for penalized Cox (0.0 for non-penalized model)
+      l1_ratio: 0.5  # 0.0 for l2 regularization, 1.0 for l1 regularization
+  rsf:  # Random Survival Forest (SURVIVAL)
+    use: False
+    params:  # https://scikit-survival.readthedocs.io/en/stable/api/generated/sksurv.ensemble.RandomSurvivalForest.html
+      n_estimators: 20
+      min_samples_split: 0.1
+      min_samples_leaf: 0.01
+      max_samples: 0.25
+      max_features: sqrt
+  deepsurv:  # DeepSurv (SURVIVAL)
+    use: False
+    params:  # https://square.github.io/pysurvival/models/nonlinear_coxph.html
+      structure:  # hidden layers
+        - activation: 'LeakyReLU'
+          num_units: 64
+        - activation: 'LeakyReLU'
+          num_units: 16
+      lr: 0.01
+      num_epochs: 100
+      dropout: 0.2
+      batch_normalization: False
+  deephit:  # DeepHit (SURVIVAL discrete-time method)
+    use: False
+    params:  # [https://github.com/havakv/pycox]
+      structure:  # hidden layers
+      # currently supporting only unique activation type in all the layers; if different activations are passed, only the first one (i.e., that of the first hidden layer) is considered
+        - activation: 'LeakyReLU'  # possible values: 'ReLU', 'LeakyReLU'
+          num_units: 64
+        - activation: 'LeakyReLU'
+          num_units: 16
+      lr: 0.01
+      num_epochs: 100
+      dropout: 0.2
+      batch_normalization: False
+      num_durations: 10  # number of discretization steps for continuous-time events
+  xgboostsurv:  # XGBoost based on decision tree weak learners (SURVIVAL)
+    use: False
+    params:  # [https://xgboost.readthedocs.io/en/stable/python/python_api.html#xgboost.XGBClassifier]
+      n_estimators: 50
+      max_depth: 6  # (0 indicates no limits on depth)
+      subsample: 1.0  # subsample ratio in every boosting iteration to prevent overfitting
+      learning_rate: 0.3
+      reg_lambda: 1.0  # L2 regularization term
+      reg_alpha: 0.0  # L1 regularization term
+  logregrs:  # Logistic Regression (CLASSIFICATION)
+    use: False
+    params:  # https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html
+      penalty: none  # options: l1, l2, elasticnet, none
+      C: 1.0  # regularization term (smaller positive values for stronger regularization)
+      l1_ratio: 0.5  # (0.0 means l2, 1.0 means l1)
+      class_weight: balanced  # options: balanced, None
+  logregrssm:  # Logistic Regression statsmodels (CLASSIFICATION)
+    use: False
+    params:  # https://www.statsmodels.org/stable/generated/statsmodels.discrete.discrete_model.Logit.fit_regularized.html#statsmodels.discrete.discrete_model.Logit.fit_regularized
+      alpha: 0.0  # L1 regularization term (bigger positive values for stronger regularization, 0.0 for no regularization)
+  nb:  # Naive Bayes (CLASSIFICATION)
+    use: False
+    params:  # https://scikit-learn.org/stable/modules/generated/sklearn.naive_bayes.GaussianNB.html
+  adaboost:  # AdaBoost based on decision tree weak learners (CLASSIFICATION)
+    use: False
+    params:  # https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.AdaBoostClassifier.html
+      n_estimators: 50
+      learning_rate: 1.0
+  xgboostclf:  # XGBoost based on decision tree weak learners (CLASSIFICATION)
+    use: False
+    params:  # https://xgboost.readthedocs.io/en/stable/python/python_api.html#xgboost.XGBClassifier
+      n_estimators: 50
+      max_depth: 6  # (0 indicates no limits on depth)
+      subsample: 1.0  # subsample ratio in every boosting iteration to prevent overfitting
+      learning_rate: 0.3
+      reg_lambda: 1.0  # L2 regularization term
+      reg_alpha: 0.0  # L1 regularization term
+  kmeans:  # K-means (CLUSTERING)
+    use: False
+    params:  # https://scikit-learn.org/stable/modules/generated/sklearn.cluster.KMeans.html
+      n_clusters: 2  # number of clusters
+  dbscan:  # DBSCAN (CLUSTERING)
+    use: False
+    params:  # https://scikit-learn.org/stable/modules/generated/sklearn.cluster.DBSCAN.html
+      eps: 0.4  # most important DBSCAN parameter to tune: lower values for bigger (dense) clusters
+      min_samples: 5  # high for dense clusters, low for sparse clusters

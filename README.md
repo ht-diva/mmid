@@ -10,6 +10,7 @@ A Python package for Multi-Modal Integration and Downstream analyses for healthc
         * [Configuration files](#configuration-files)
         * [Input datasets](#input-datasets)
         * [Optional inputs](#optional-inputs)
+    * [Examples](#examples)
 
 
 
@@ -27,7 +28,7 @@ conda create -n mmid python=3.7
 conda activate mmid
 
 # Install mmid
-pip install git+https://github.com/andmarver/mmid
+pip install git+https://github.com/ht-diva/mmid
 ```
 
 
@@ -108,7 +109,7 @@ The function has the following parameters:
 | `endpointEvent_date` | yyyy-mm-dd | Date of the target event  (blank when `CAT_endpointEvent` is 0) | 2026-03-27 |
 | `CAT_Exit` | Binary | 1 if the subject early exited the observation study, 0 if observed until the end of the study | 0 |
 | `Exit_date` | yyyy-mm-dd | Date when the subject exited the observation study (blank when `CAT_Exit` is 0) | |
-| `CAT_Death` | Binary | 1 if the subjectt died, 0 if alive | 0 |
+| `CAT_Death` | Binary | 1 if the subject died, 0 if alive | 0 |
 | `Death_date` | yyyy-mm-dd | Date of subject's death (blank when `CAT_Death` is 0) | |
 | `CAT_Sex` **(optional)** | Binary | 1 for males, 0 for females | 0 |
 
@@ -122,3 +123,24 @@ Users can optionally specify:
 | ------- | ------ | ----------- | ------- |
 | `uid` | Integer | Unique subject identifier | 123456 |
 |`Genetic_kinship_to_other_participants` | Binary | 1 if subject has genetic kinship with at least another study participant, 0 otherwise | 1 |
+
+
+
+## Examples
+
+[example.py](examples/example.py) and [example.ipynb](examples/example.ipynb) show how to use *mmid*. To run these example files, *mmid* has to be [installed](#installation). Additionally, [notebook](examples/example.ipynb) execution requires *ipykernel*.
+
+[example.py](examples/example.py) can be executed with:
+
+```bash
+# Activate existing conda environment with mmid already installed (recommended)
+conda activate mmid
+
+# Move to the examples directory
+cd examples/
+
+# Run the example script
+python example.py
+```
+
+The example scripts rely on some [(mockup) input datasets](examples/input/) and [configuration files](examples/config/) to run the analyses, and save results in the [output directory](examples/output/).
