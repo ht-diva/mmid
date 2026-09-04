@@ -144,7 +144,11 @@ Users can optionally specify:
 # Activate existing conda environment with mmid already installed (recommended)
 conda activate mmid
 
+# Clone repository
+git clone https://github.com/ht-diva/mmid.git
+
 # Navigate to the examples directory
+cd mmid/
 cd examples/
 
 # Run the example script
