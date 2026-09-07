@@ -39,6 +39,8 @@ conda activate mmid
 pip install git+https://github.com/ht-diva/mmid
 ```
 
+In case of a blocking error while installing *sklearn* as part of the *mmid* installation process, set the environment variable `SKLEARN_ALLOW_DEPRECATED_SKLEARN_PACKAGE_INSTALL=True` to solve.
+
 
 ### Run integration and downstream analysis
 *mmid* runs in Python with a single function call. The datasets to analyze and the selected integration and downstream algorithms are passed to the function through [configuration files](#configuration-files).
