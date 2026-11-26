@@ -1,7 +1,9 @@
 build/
 dist/
-src/
+src/*
 !src/mmid/
+src/mmid/__pycache__/
+src/mmid/__main__.py
 *.pkl
 *.hdf5
 integrated_df.csv
