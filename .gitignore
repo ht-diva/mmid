@@ -6,4 +6,4 @@ src/mmid/__pycache__/
 src/mmid/__main__.py
 *.pkl
 *.hdf5
-integrated_df.csv
+integrated_df*.csv

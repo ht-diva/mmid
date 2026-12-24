@@ -29,7 +29,7 @@ class IntegrationRiskAnalysis:
         #self.res_collect = defaultdict(partial(defaultdict, dict))
 
         # Cohort data
-        cohort = Cohort(in_path=os.path.join(self.cohort_path, self.cohort_file), covariate_columns=self.cohort_cov, withdrawals_path=self.withdrawals, optimal_baseline=self.optimal_baseline, baseline_field=self.baseline_field, end_study=self.end_study_date)
+        cohort = Cohort(in_path=os.path.join(self.cohort_path, self.cohort_file), covariate_columns=self.cohort_cov, withdrawals_path=self.withdrawals, optimal_baseline=self.optimal_baseline, baseline_field=self.baseline_field, end_study=self.end_study_date, downstream_keep_size=(1-self.cohort_integration_size), seed=self.seed)
 
         # Prediction factors
         self.predictors_dict = {}  # dict of predictor objects (to be populated)
@@ -45,8 +45,9 @@ class IntegrationRiskAnalysis:
                 pred_cov = pred["cov"]  # covariates to consider for the current predictor (None for considering all)
                 pred_n_factors = pred["n_factors"]  # number of factors the current predictor contributes to (<=0 if not in the integration)
                 pred_type = pred["type"]  # predictor type (continuous, binary, count)
-                self.predictors_dict[pred_name] = Predictor(in_path=pred_path, covariate_columns=pred_cov, withdrawals_path=self.withdrawals, n_factors=pred_n_factors, type=pred_type)
-                curr_df = self.predictors_dict[pred_name].get_df().copy()  # current predictor dataframe
+                self.predictors_dict[pred_name] = Predictor(in_path=pred_path, covariate_columns=pred_cov, withdrawals_path=self.withdrawals, n_factors=pred_n_factors, type=pred_type, downstream_uids=cohort.get_uids())
+                #curr_df = self.predictors_dict[pred_name].get_df().copy()  # current predictor dataframe
+                curr_df = self.predictors_dict[pred_name].get_df_downstream().copy()  # current predictor downstream dataframe
                 if pred_n_factors > 0:
                     part_in_a_predictor.update(curr_df.index)  # add current participants
                 if first_done:
@@ -61,7 +62,8 @@ class IntegrationRiskAnalysis:
         # Integrator
         integrated_df = None  # dataframe of integrated predictors to consider for analyses (to be defined)
         integrator = self.get_integrator()
-        integrated_df = integrator.fit_transform()  # integrated datasets; None if zero modalities to integrate (use only cohort covariates)
+        integrated_df = integrator.fit_transform()  # integrated downstream dataset; None if zero modalities to integrate (use only cohort covariates)
+        print('\n')
         print('Datasets integrated successfully')
 
         # Full integrated dataset
@@ -73,6 +75,7 @@ class IntegrationRiskAnalysis:
             self.df = self.df.join(integrated_df, how='inner', lsuffix='_')
             cov = list(integrated_df.columns)
         self.df = self.df[cohort.get_cov() + cov]  # subsetting to the modalities and covariates useful for prediction
+        # TODO Line below necessary?
         self.df = self.df.loc[[x for x in self.df.index if x in part_in_a_predictor], :]  # subsetting to the participants having at least one modality available
         self.df = self.df.dropna()  # only subjects with non-missing information on the selected covariates (no imputation)
 

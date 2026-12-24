@@ -3,8 +3,10 @@ import yaml
 from .IntegrationRiskAnalysis import *
 
 
+# TODO Update examples
 def mmid(config_data, config_model, cohort_path, cohort_file, end_study_date, out_path, 
          cohort_cov="", baseline_field="Assessment_date", optimal_baseline=False, 
+         cohort_integration_size=0.2, 
          latent_impute=False, 
          years_risk_classification=5, 
          feature_selection_classification=False, 

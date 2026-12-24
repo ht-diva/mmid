@@ -1,5 +1,6 @@
 import pandas as pd
 import datetime
+from sklearn.model_selection import train_test_split
 
 from .utils import *
 
@@ -28,12 +29,26 @@ class Dataset:
     def get_cov(self):
         return self.cov
 
+
+    # This function returns the participants' identifiers of the dataset as a list
+    def get_uids(self):
+        return list(self.df.index)
+
     
     # This function drops the withdrawals from the dataset
     def drop_withdrawals(self):
         if self.withdrawals_path:
             w = set(pd.read_csv(self.withdrawals_path, header=None)[0].to_list())  # set of withdrawal individuals
-            self.df = self.df.drop(set(self.df.index).intersection(w))  # remove withdrawals
+            #self.df = self.df.drop(set(self.df.index).intersection(w))  # remove withdrawals
+            self.df, _ = self.drop_subjects(uids_drop=w)  # remove withdrawals
+
+
+    # This function returns the dataset after dropping the passed individuals, and the corresponding dropped part
+    def drop_subjects(self, uids_drop):
+        uids_drop = set(self.df.index).intersection(set(uids_drop))
+        df_keep = self.df.drop(uids_drop)  # remove the passed individuals
+        df_dropped = self.df.loc[list(uids_drop), :].copy()  # dataset of the passed individuals
+        return df_keep, df_dropped
 
 
 
@@ -41,7 +56,7 @@ class Dataset:
 
 ### Prediction factors (single dataset)
 class Predictor(Dataset):
-    def __init__(self, in_path, covariate_columns, withdrawals_path, n_factors, type):
+    def __init__(self, in_path, covariate_columns, withdrawals_path, n_factors, type, downstream_uids):
         super().__init__(in_path, covariate_columns, withdrawals_path)
         print('---------- PREDICTOR', in_path)
         if covariate_columns is None:  # if None, all the covariates must be considered
@@ -50,6 +65,16 @@ class Predictor(Dataset):
         self.type = type  # store dataset type (continuous, binary, count)
 
         print('Done!')
+        print('Number of total subjects in the predictor:', len(self.df))
+        
+        self.df, self.df_downstream = self.drop_subjects(uids_drop=downstream_uids)
+        print('Number of subjects in the predictor reserved for integration:', len(self.df))
+        print('Number of subjects in the predictor reserved for downstream task:', len(self.df_downstream))
+
+
+    # This function returns the dataset reserved for the downstream task
+    def get_df_downstream(self):
+        return self.df_downstream
 
 
     # This function returns the number of factors for subsequent analyses
@@ -67,9 +92,10 @@ class Predictor(Dataset):
 
 ### Cohort data
 class Cohort(Dataset):
-    def __init__(self, in_path, covariate_columns, withdrawals_path, optimal_baseline, baseline_field, end_study):
+    def __init__(self, in_path, covariate_columns, withdrawals_path, optimal_baseline, baseline_field, end_study, downstream_keep_size, seed):
         super().__init__(in_path, covariate_columns, withdrawals_path)
         print('---------- COHORT DATA')
+        self.seed = seed
         #self.baseline_field = baseline_field
         if optimal_baseline:  # set baseline field to the last visit
             self.baseline_field = "Optimal_baseline_date"
@@ -98,7 +124,10 @@ class Cohort(Dataset):
         self.cov = self.cov + ['E_target', 'T_target']
 
         print('Done!')
-        print('Number of cohort subjects:', len(self.df))
+        print('Number of total cohort subjects:', len(self.df))
+
+        self.filter_downstream(downstream_keep_size=downstream_keep_size)
+        print('Number of cohort subjects, excluding the ones reserved for integration:', len(self.df))
 
     
     # This function performs some quality control steps to the loaded cohort data
@@ -132,3 +161,8 @@ class Cohort(Dataset):
     def preprocessing(self):
         #self.df = self.df.dropna()  # only subjects with non-missing information (no imputation)
         self.df['T_target'] = self.df['T_target'].map(lambda x: days_to_months(x.days))  # time-to-event in months
+
+
+    # This function filters the full cohort data to the one potentially entering the downstream task; the rest of the cohort is reserved for integration
+    def filter_downstream(self, downstream_keep_size):
+        self.df, _ = train_test_split(self.df, train_size=downstream_keep_size, random_state=self.seed, stratify=self.df['E_target'])

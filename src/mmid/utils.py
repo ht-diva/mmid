@@ -29,8 +29,9 @@ def std_scale(df, df_test=None):
 
 
 # This function performs PCA on a dataset
-def principal_components(df, n_comp, name, seed, out_path, dpi):
+def principal_components(df, df_transform, n_comp, name, seed, out_path, dpi):
     df_ = (df - df.mean()) / df.std()  # standardize prior to PCA (usual step)
+    df_transform_ = (df_transform - df.mean()) / df.std()  # standardize prior to PCA with training mean and variance (usual step)
     pc = PCA(n_components=n_comp, random_state=seed).fit(df_)  # fit PCA
     col_names = [name + '_PC' + str(i+1) for i in range(n_comp)]  # column names for dataset of principal components
     print('% variance explained by PCA with' , n_comp, 'components:', np.sum(pc.explained_variance_ratio_) * 100, '% (', name, ')')  # % explained variance
@@ -44,13 +45,15 @@ def principal_components(df, n_comp, name, seed, out_path, dpi):
     fig, ax = plt.subplots(figsize=(15,10))
     #ax = plt.subplot(111)
     sns.heatmap(pc_comp.transpose(), center=0., cmap='vlag', ax=ax, xticklabels=True, yticklabels=True)
-    plt.title(name + 'PCA interpretation (based on weights)')
+    plt.title(name + ' PCA interpretation (based on weights) - from PCA fitting')
     out_path = os.path.join(out_path, 'PCA_interpretation')
     os.makedirs(out_path, exist_ok=True)
     plt.savefig(os.path.join(out_path, name + '_pca.png'), dpi=dpi, bbox_inches='tight')
     plt.close()
 
-    return pd.DataFrame(data=pc.transform(df_), index=df.index, columns=col_names)  # transform
+    df__ = pd.DataFrame(data=pc.transform(df_), index=df.index, columns=col_names)  # transform training dataset
+    df_transform__ = pd.DataFrame(data=pc.transform(df_transform_), index=df_transform.index, columns=col_names)  # transform downstream dataset
+    return df__, df_transform__
 
 
 # This function returns the minimum value of a series that includes also None
