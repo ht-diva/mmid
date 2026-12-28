@@ -80,6 +80,7 @@ The function has the following parameters:
 | `withdrawals` | Path | `None` | Fully-qualified path of the withdrawals file (csv) | `"/path/to/withdrawals/withdrawals.csv"` |
 | `genetic_kinship` | Path | `None` | Fully-qualified path of the genetic kinship file (csv); `None` for ignoring genetic kinship in the analyses | `"/path/to/genetic_kinship/genetic_kinship.csv"` |
 | `genetic_kinship_exclude` | Boolean | `False` | `True` to exclude subjects with some genetic kinship from cross-validation and test, according to the `genetic_kinship` file; if `genetic_kinship` is None, then `genetic_kinship_exclude` must be set to `False` | `True` |
+| `remove_vif_features_threshold` | Float | `0.0` | Variance Inflation Factor threshold for removing collinear features of modality datasets; ignored (i.e., no feature removed) if `<1.0` | `10.0` |
 | `scaling` | Boolean | `True` | Whether to scale features or not | `True` |
 | `n_folds` | Integer | `5` | Number of folds for k-fold cross-validation downstream model assessment | `5` |
 | `test_size` | Float | `0.2` | Proportion of the dataset to include in the held-out test split for downstream analyses | `0.2` |

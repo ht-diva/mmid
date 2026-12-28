@@ -9,6 +9,7 @@ import seaborn as sns
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
+from statsmodels.stats.outliers_influence import variance_inflation_factor
 
 
 # This function returns standard-scaled dataset and test set
@@ -26,6 +27,31 @@ def std_scale(df, df_test=None):
                                                             index=df_test.index, 
                                                             columns=ct.get_feature_names_out())  # scale test set
     return df_, df_test_
+
+
+# This function calculates the Variance Inflation Factors (VIFs) of a dataset
+def calculate_vif(X):
+    vif = pd.DataFrame()
+    vif["feature"] = X.columns
+    vif["VIF"] = [variance_inflation_factor(X.values, i) for i in range(X.shape[1])]
+    return vif
+
+
+# This function returns the features to keep after iteratively removing collinear ones with VIF>threshold
+def remove_high_vif_features(X, threshold=10.0):
+    X, _ = std_scale(df=X)  # standardize prior to VIF removal (best practice)
+    print(f"Iteratively removing features with Variance Inflation Factor >{threshold}")
+    while True:
+        vif = calculate_vif(X)
+        max_vif = vif["VIF"].max()
+        if max_vif > threshold:
+            max_vif_feature = vif.loc[vif["VIF"] == max_vif, "feature"].values[0]
+            X = X.drop(columns=[max_vif_feature])
+            print(f"Removed feature: {max_vif_feature} with VIF: {max_vif}")
+        else:
+            break
+    print("Done!")
+    return X.columns
 
 
 # This function performs PCA on a dataset

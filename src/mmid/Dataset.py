@@ -56,11 +56,13 @@ class Dataset:
 
 ### Prediction factors (single dataset)
 class Predictor(Dataset):
-    def __init__(self, in_path, covariate_columns, withdrawals_path, n_factors, type, downstream_uids):
+    def __init__(self, in_path, covariate_columns, withdrawals_path, remove_vif_features_threshold, n_factors, type, downstream_uids):
         super().__init__(in_path, covariate_columns, withdrawals_path)
         print('---------- PREDICTOR', in_path)
+        """
         if covariate_columns is None:  # if None, all the covariates must be considered
             self.cov = self.df.columns
+        """
         self.n_factors = n_factors  # store number of factors for subsequent analyses
         self.type = type  # store dataset type (continuous, binary, count)
 
@@ -70,6 +72,17 @@ class Predictor(Dataset):
         self.df, self.df_downstream = self.drop_subjects(uids_drop=downstream_uids)
         print('Number of subjects in the predictor reserved for integration:', len(self.df))
         print('Number of subjects in the predictor reserved for downstream task:', len(self.df_downstream))
+
+        if remove_vif_features_threshold >= 1.0:
+            print("\n")
+            # Features to keep afer removing the ones with high VIF, fitting on the integration dataset
+            col_keep_vif = remove_high_vif_features(X=self.df.copy(), threshold=remove_vif_features_threshold)
+            # Apply on the integration and downstream datasets
+            self.df = self.df[col_keep_vif]
+            self.df_downstream = self.df_downstream[col_keep_vif]
+
+        if covariate_columns is None:  # if None, all the covariates must be considered
+            self.cov = self.df.columns
 
 
     # This function returns the dataset reserved for the downstream task

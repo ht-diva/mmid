@@ -45,7 +45,7 @@ class IntegrationRiskAnalysis:
                 pred_cov = pred["cov"]  # covariates to consider for the current predictor (None for considering all)
                 pred_n_factors = pred["n_factors"]  # number of factors the current predictor contributes to (<=0 if not in the integration)
                 pred_type = pred["type"]  # predictor type (continuous, binary, count)
-                self.predictors_dict[pred_name] = Predictor(in_path=pred_path, covariate_columns=pred_cov, withdrawals_path=self.withdrawals, n_factors=pred_n_factors, type=pred_type, downstream_uids=cohort.get_uids())
+                self.predictors_dict[pred_name] = Predictor(in_path=pred_path, covariate_columns=pred_cov, withdrawals_path=self.withdrawals, remove_vif_features_threshold=self.remove_vif_features_threshold, n_factors=pred_n_factors, type=pred_type, downstream_uids=cohort.get_uids())
                 #curr_df = self.predictors_dict[pred_name].get_df().copy()  # current predictor dataframe
                 curr_df = self.predictors_dict[pred_name].get_df_downstream().copy()  # current predictor downstream dataframe
                 if pred_n_factors > 0:

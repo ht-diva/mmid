@@ -11,6 +11,7 @@ def mmid(config_data, config_model, cohort_path, cohort_file, end_study_date, ou
          years_risk_classification=5, 
          feature_selection_classification=False, 
          withdrawals=None, genetic_kinship=None, genetic_kinship_exclude=False, 
+         remove_vif_features_threshold=0.0, 
          scaling=True, n_folds=5, test_size=0.2, 
          analysis_tag="test", log_path=None, dpi=300, seed=42):
                     
