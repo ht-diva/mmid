@@ -64,7 +64,12 @@ class PredictionModel:
         self.model.fit(self.get_X_from_data(data), self.get_y_from_data(data))
 
 
-    # This function predicts on X (data with target), returning a prediction score
+    # This function returns the predictions on X (data with target) by the fitted model
+    def predict(self, data):
+        pass
+
+
+    # This function predicts on X (data with target), returning the ground truth, the prediction, and a prediction score
     def score(self, data):
         pass
     
@@ -93,11 +98,24 @@ class ClassificationModel(PredictionModel):
         return data['E_target']
 
 
-    # This function predicts on X (data with target), returning the ROC AUC score
+    # This function returns the predictions on X (data with target) by the fitted model
+    def predict(self, data):
+        return self.model.predict_proba(self.get_X_from_data(data))[:, 1]
+
+
+    # This function predicts on X (data with target), returning the ground truth, the prediction, and the ROC AUC score
     def score(self, data):
+        y_true = self.get_y_from_data(data)
+        y_predict = self.predict(data)
+        return {
+            "y_true": y_true.values, 
+            "y_predict": y_predict, 
+            "score": roc_auc_score(y_true=y_true, 
+                                   y_score=y_predict)  # ROC AUC
+        }
+        '''
         return roc_auc_score(y_true=self.get_y_from_data(data), 
                              y_score=self.model.predict_proba(self.get_X_from_data(data))[:, 1])  # ROC AUC
-        '''
         return roc_auc_score(y_true=self.get_y_from_data(data), 
                              y_score=self.model.decision_function(self.get_X_from_data(data)))  # ROC AUC
         '''
@@ -137,10 +155,17 @@ class LogRegrsSM(ClassificationModel):
         self.model = sm.Logit(self.get_y_from_data(data), sm.add_constant(self.get_X_from_data(data))).fit_regularized(alpha=self.alpha)
 
 
-    # This function predicts on X (data with target), returning the ROC AUC score
+    # This function returns the predictions on X (data with target) by the fitted model
+    def predict(self, data):
+        return self.model.predict(sm.add_constant(self.get_X_from_data(data)))
+
+
+    '''
+    # This function predicts on X (data with target), returning the ground truth, the prediction, and the ROC AUC score
     def score(self, data):
         return roc_auc_score(y_true=self.get_y_from_data(data), 
                              y_score=self.model.predict(sm.add_constant(self.get_X_from_data(data))))  # ROC AUC
+    '''
 
 
     # This function saves the coefficients and confidence intervals table
@@ -207,9 +232,23 @@ class SurvivalModel(PredictionModel):
         return data[['E_target', 'T_target']].to_records(index=False, column_dtypes={'E_target': bool, 'T_target': int})
 
 
-    # This function predicts on X (data with target), returning the Harrell's concordance index
+    # This function returns the predictions on X (data with target) by the fitted model
+    def predict(self, data):
+        return 1 / self.model.predict(self.get_X_from_data(data))  # 1/risk_score
+
+
+    # This function predicts on X (data with target), returning the ground truth, the prediction, and the Harrell's concordance index
     def score(self, data):
-        return self.model.score(self.get_X_from_data(data), self.get_y_from_data(data))  # concordance index
+        y_true = data['T_target']
+        y_predict = self.predict(data)
+        return {
+            "y_true": y_true.values, 
+            "y_predict": y_predict, 
+            "score": c_index_lifelines(event_times=y_true, 
+                                       predicted_scores=y_predict,  # expected lifetime (or monotonic transform, see https://stats.stackexchange.com/questions/352183/use-median-survival-time-to-calculate-cph-c-statistic)
+                                       event_observed=data['E_target'])
+        }
+        #return self.model.score(self.get_X_from_data(data), self.get_y_from_data(data))  # concordance index
 
 
 
@@ -227,11 +266,18 @@ class Cox(SurvivalModel):
         self.model.check_assumptions(data, p_value_threshold=0.05)  # check proportional hazards assumption
 
 
-    # This function predicts on X (data with target), returning the Harrell's concordance index
+    # This function returns the predictions on X (data with target) by the fitted model
+    def predict(self, data):
+        return self.model.predict_expectation(data)  # expected lifetime
+
+
+    '''
+    # This function predicts on X (data with target), returning the ground truth, the prediction, and the Harrell's concordance index
     def score(self, data):
         return c_index_lifelines(event_times=data['T_target'],
                                  predicted_scores=self.model.predict_expectation(data),  # expected lifetime
                                  event_observed=data['E_target'])
+    '''
     
 
     # This function saves the hazard ratio plot
@@ -277,12 +323,19 @@ class DeepSurv(SurvivalModel):
                        dropout=self.dropout, batch_normalization=self.batch_normalization)
         
 
-    # This function predicts on X (data with target), returning the Harrell's concordance index
+    # This function returns the predictions on X (data with target) by the fitted model
+    def predict(self, data):
+        return 1 / self.model.predict_risk(self.get_X_from_data(data))  # 1/risk_score
+        
+
+    '''
+    # This function predicts on X (data with target), returning the ground truth, the prediction, and the Harrell's concordance index
     def score(self, data):
         #return c_index_pysurvival(model=self.model, X=self.get_X_from_data(data), T=data['T_target'], E=data['E_target'])
         return c_index_lifelines(event_times=data['T_target'], 
                                  predicted_scores=1/self.model.predict_risk(self.get_X_from_data(data)),  # expected lifetime (or monotonic transform, see https://stats.stackexchange.com/questions/352183/use-median-survival-time-to-calculate-cph-c-statistic)
                                  event_observed=data['E_target'])
+    '''
 
 
 
@@ -334,12 +387,20 @@ class DeepHit(SurvivalModel):
         #_ = log.plot()
 
 
-    # This function predicts on X (data with target), returning the Harrell's concordance index
+    # This function returns the predictions on X (data with target) by the fitted model
+    def predict(self, data):
+        surv = self.model.interpolate(10).predict_surv_df(self.get_X_from_data(data).to_numpy(dtype='float32')).T  # interpolated survival estimates: step function over the 10 x self.num_durations discretization steps
+        return surv.median(axis=1).values  # median survival
+
+
+    '''
+    # This function predicts on X (data with target), returning the ground truth, the prediction, and the Harrell's concordance index
     def score(self, data):
         surv = self.model.interpolate(10).predict_surv_df(self.get_X_from_data(data).to_numpy(dtype='float32')).T  # interpolated survival estimates: step function over the 10 x self.num_durations discretization steps
         return c_index_lifelines(event_times=data['T_target'], 
                                  predicted_scores=surv.median(axis=1),  # expected lifetime: median survival
                                  event_observed=data['E_target'])
+    '''
 
 
 
@@ -403,11 +464,18 @@ class XGBoostSurv(SurvivalModel):
         self.model = xgboost.train(self.model, self.get_data(data))
 
 
-    # This function predicts on X (data with target), returning the Harrell's concordance index
+    # This function returns the predictions on X (data with target) by the fitted model
+    def predict(self, data):
+        return self.model.predict(self.get_data(data))  # expected lifetime
+
+
+    '''
+    # This function predicts on X (data with target), returning the ground truth, the prediction, and the Harrell's concordance index
     def score(self, data):
         return c_index_lifelines(event_times=data['T_target'],
                                  predicted_scores=self.model.predict(self.get_data(data)),  # expected lifetime
                                  event_observed=data['E_target'])
+    '''
         
 
     # This function saves the feature importances
@@ -430,11 +498,26 @@ class ClusteringModel(PredictionModel):
     # This function returns y (target) from data with target
     def get_y_from_data(self, data):
         return data['E_target']
+
+
+    # This function returns the predictions on X (data with target) by the fitted model
+    def predict(self, data):
+        #return self.model.predict(self.get_X_from_data(data))
+        return self.model.labels_
     
 
-    # This function predicts on X (data with target), returning the Silhouette score (or None if only one cluster is identified)
+    # This function predicts on X (data with target), returning the ground truth, the prediction, and the Silhouette score (or None if only one cluster is identified)
     def score(self, data):
+        y_true = None  # no true label (clustering is unsupervised)
+        y_predict = self.predict(data)
+        return {
+            "y_true": y_true, 
+            "y_predict": y_predict, 
+            "score": silhouette_score(X=self.get_X_from_data(data), labels=y_predict) if self.num_clusters() > 1 else None
+        }
+        '''
         return silhouette_score(X=self.get_X_from_data(data), labels=self.model.labels_) if self.num_clusters() > 1 else None
+        '''
     
 
     # This function saves the clustering interpretation plot in 2D based on TSNE
