@@ -5,7 +5,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import seaborn as sns
-from sklearn.metrics import roc_auc_score, silhouette_score
+from sklearn.metrics import roc_auc_score, silhouette_score, average_precision_score, brier_score_loss
 from sklearn.linear_model import LogisticRegression
 from sklearn.naive_bayes import GaussianNB
 from sklearn.ensemble import AdaBoostClassifier
@@ -69,7 +69,7 @@ class PredictionModel:
         pass
 
 
-    # This function predicts on X (data with target), returning the ground truth, the prediction, and a prediction score
+    # This function predicts on X (data with target), returning the ground truth, the prediction, and a default prediction score (and possibly other scores)
     def score(self, data):
         pass
     
@@ -103,7 +103,7 @@ class ClassificationModel(PredictionModel):
         return self.model.predict_proba(self.get_X_from_data(data))[:, 1]
 
 
-    # This function predicts on X (data with target), returning the ground truth, the prediction, and the ROC AUC score
+    # This function predicts on X (data with target), returning the ground truth, the prediction, and the ROC AUC score, the average precision score, and the Brier score loss
     def score(self, data):
         y_true = self.get_y_from_data(data)
         y_predict = self.predict(data)
@@ -111,7 +111,11 @@ class ClassificationModel(PredictionModel):
             "y_true": y_true.values, 
             "y_predict": y_predict, 
             "score": roc_auc_score(y_true=y_true, 
-                                   y_score=y_predict)  # ROC AUC
+                                   y_score=y_predict),  # ROC AUC
+            "average_precision_score": average_precision_score(y_true=y_true, 
+                                                               y_score=y_predict),  # average precision
+            "brier_score_loss": brier_score_loss(y_true=y_true, 
+                                                 y_prob=y_predict)  # Brier score
         }
         '''
         return roc_auc_score(y_true=self.get_y_from_data(data), 

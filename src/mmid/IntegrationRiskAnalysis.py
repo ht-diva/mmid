@@ -348,6 +348,10 @@ class IntegrationRiskAnalysis:
             # Cross-validation
             kfold_auc_c_index = []
             kfold_auc_c_index_kinship = []
+            kfold_ap = []
+            kfold_ap_kinship = []
+            kfold_brier = []
+            kfold_brier_kinship = []
             for i in range(self.kfold.get_n_splits()):  # iterate over folds
                 model = self.model[i]
                 df_train = self.df_train[i]
@@ -361,6 +365,14 @@ class IntegrationRiskAnalysis:
                 self.res_collect[f"Fold{i}"]["y_predict"] = y_predict
                 score_export = score.copy()
                 score_export.pop("score")
+                if self.is_classification():  # additional metrics
+                    ap, brier = score["average_precision_score"], score["brier_score_loss"]
+                    self.res_collect[f"Fold{i}"]["Average_precision"] = ap
+                    self.res_collect[f"Fold{i}"]["Brier_score"] = brier
+                    kfold_ap.append(ap)
+                    kfold_brier.append(brier)
+                    score_export.pop("average_precision_score")
+                    score_export.pop("brier_score_loss")
                 pd.DataFrame(data=score_export, index=df_test.index).to_csv(os.path.join(self.out_path_individual_res, f'predictions_fold{i}.csv'))
                 kfold_auc_c_index.append(auc_c_index)
                 if self.genetic_kinship_exclude:  # version with kinship participants in the train set
@@ -376,6 +388,14 @@ class IntegrationRiskAnalysis:
                     self.res_collect[f"Fold{i}"]["y_predict_genKinshipAccounted"] = y_predict
                     score_export = score.copy()
                     score_export.pop("score")
+                    if self.is_classification():  # additional metrics
+                        ap, brier = score["average_precision_score"], score["brier_score_loss"]
+                        self.res_collect[f"Fold{i}"]["Average_precision_genKinshipAccounted"] = ap
+                        self.res_collect[f"Fold{i}"]["Brier_score_genKinshipAccounted"] = brier
+                        kfold_ap_kinship.append(ap)
+                        kfold_brier_kinship.append(brier)
+                        score_export.pop("average_precision_score")
+                        score_export.pop("brier_score_loss")
                     pd.DataFrame(data=score_export, index=df_test.index).to_csv(os.path.join(self.out_path_individual_res, f'predictions_genKinshipTrainOnly_fold{i}.csv'))
                     kfold_auc_c_index_kinship.append(auc_c_index)
             
@@ -388,6 +408,10 @@ class IntegrationRiskAnalysis:
             self.res_collect["Full_dataset_heldout_test"]["Concordance_index" if self.is_survival() else "AUC"] = auc_c_index
             self.res_collect["Full_dataset_heldout_test"]["y_true"] = y_true
             self.res_collect["Full_dataset_heldout_test"]["y_predict"] = y_predict
+            if self.is_classification():  # additional metrics
+                ap, brier = score["average_precision_score"], score["brier_score_loss"]
+                self.res_collect["Full_dataset_heldout_test"]["Average_precision"] = ap
+                self.res_collect["Full_dataset_heldout_test"]["Brier_score"] = brier
             if self.genetic_kinship_exclude:  # version with kinship participants in the train set
                 score_kinship = self.model_full_kinship.score(data=self.df_test_full_kinship)
                 y_true_kinship, y_predict_kinship, auc_c_index_kinship = score_kinship["y_true"], score_kinship["y_predict"], score_kinship["score"]
@@ -396,6 +420,10 @@ class IntegrationRiskAnalysis:
                 self.res_collect["Full_dataset_heldout_test"]["Concordance_index_genKinshipAccounted" if self.is_survival() else "AUC_genKinshipAccounted"] = auc_c_index_kinship
                 self.res_collect["Full_dataset_heldout_test"]["y_true_genKinshipAccounted"] = y_true_kinship
                 self.res_collect["Full_dataset_heldout_test"]["y_predict_genKinshipAccounted"] = y_predict_kinship
+                if self.is_classification():  # additional metrics
+                    ap_kinship, brier_kinship = score_kinship["average_precision_score"], score_kinship["brier_score_loss"]
+                    self.res_collect["Full_dataset_heldout_test"]["Average_precision_genKinshipAccounted"] = ap_kinship
+                    self.res_collect["Full_dataset_heldout_test"]["Brier_score_genKinshipAccounted"] = brier_kinship
 
             print('\n\n\n\n\n----- SUMMARY')
             print(self.model_full.get_name(), 'model - Cross-validation', "Concordance_index" if self.is_survival() else "AUC", ':', kfold_auc_c_index, '(mean', np.mean(kfold_auc_c_index), ', std', np.std(kfold_auc_c_index), ')')
@@ -406,6 +434,11 @@ class IntegrationRiskAnalysis:
             pd.DataFrame({"Concordance_index" if self.is_survival() else "AUC": kfold_auc_c_index + [np.mean(kfold_auc_c_index), np.std(kfold_auc_c_index), auc_c_index, score_train]}, index=["CV fold" + str(i) for i in range(self.kfold.get_n_splits())] + ["CV mean", "CV std", "Held-out test", "Train"]).to_csv(os.path.join(self.out_path, 'results.csv'))
             score_export = score.copy()
             score_export.pop("score")
+            if self.is_classification():  # additional metrics
+                pd.DataFrame({"Average_precision": kfold_ap + [np.mean(kfold_ap), np.std(kfold_ap), ap, score_train_["average_precision_score"]]}, index=["CV fold" + str(i) for i in range(self.kfold.get_n_splits())] + ["CV mean", "CV std", "Held-out test", "Train"]).to_csv(os.path.join(self.out_path, 'results_ap.csv'))
+                pd.DataFrame({"Brier_score": kfold_brier + [np.mean(kfold_brier), np.std(kfold_brier), brier, score_train_["brier_score_loss"]]}, index=["CV fold" + str(i) for i in range(self.kfold.get_n_splits())] + ["CV mean", "CV std", "Held-out test", "Train"]).to_csv(os.path.join(self.out_path, 'results_brier.csv'))
+                score_export.pop("average_precision_score")
+                score_export.pop("brier_score_loss")
             pd.DataFrame(data=score_export, index=self.df_test_full.index).to_csv(os.path.join(self.out_path_individual_res, 'predictions_heldouttest.csv'))
             if self.genetic_kinship_exclude:  # version with kinship participants in the train set
                 print('\n----- SUMMARY with genetic kinship participants only in the train set')
@@ -417,6 +450,11 @@ class IntegrationRiskAnalysis:
                 pd.DataFrame({"Concordance_index" if self.is_survival() else "AUC": kfold_auc_c_index_kinship + [np.mean(kfold_auc_c_index_kinship), np.std(kfold_auc_c_index_kinship), auc_c_index_kinship, score_train_kinship]}, index=["CV fold" + str(i) for i in range(self.kfold.get_n_splits())] + ["CV mean", "CV std", "Held-out test", "Train"]).to_csv(os.path.join(self.out_path, 'results_genKinshipTrainOnly.csv'))
                 score_kinship_export = score_kinship.copy()
                 score_kinship_export.pop("score")
+                if self.is_classification():  # additional metrics
+                    pd.DataFrame({"Average_precision": kfold_ap_kinship + [np.mean(kfold_ap_kinship), np.std(kfold_ap_kinship), ap_kinship, score_train_kinship_["average_precision_score"]]}, index=["CV fold" + str(i) for i in range(self.kfold.get_n_splits())] + ["CV mean", "CV std", "Held-out test", "Train"]).to_csv(os.path.join(self.out_path, 'results_ap_genKinshipTrainOnly.csv'))
+                    pd.DataFrame({"Brier_score": kfold_brier_kinship + [np.mean(kfold_brier_kinship), np.std(kfold_brier_kinship), brier_kinship, score_train_kinship_["brier_score_loss"]]}, index=["CV fold" + str(i) for i in range(self.kfold.get_n_splits())] + ["CV mean", "CV std", "Held-out test", "Train"]).to_csv(os.path.join(self.out_path, 'results_brier_genKinshipTrainOnly.csv'))
+                    score_kinship_export.pop("average_precision_score")
+                    score_kinship_export.pop("brier_score_loss")
                 pd.DataFrame(data=score_kinship_export, index=self.df_test_full_kinship.index).to_csv(os.path.join(self.out_path_individual_res, 'predictions_genKinshipTrainOnly_heldouttest.csv'))
             #print('Cox model - Train concordance index (full dataset):', c_index)
 
