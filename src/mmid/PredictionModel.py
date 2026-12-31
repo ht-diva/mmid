@@ -59,6 +59,24 @@ class PredictionModel:
         pass
 
 
+    # This function returns the binary target from data with target
+    def get_etarget_from_data(self, data):
+        return data['E_target']
+
+
+    # This function returns the time-to-target from data with target
+    def get_ttarget_from_data(self, data):
+        return data['T_target']
+
+
+    # This functions returns the binary target and the time-to-target from data with target
+    def get_etarget_ttarget_from_data(self, data):
+        return {
+            "E_target": self.get_etarget_from_data(data).values, 
+            "T_target": self.get_ttarget_from_data(data).values
+        }
+
+
     # This function fits the model on X (data with target)
     def fit(self, data):
         self.model.fit(self.get_X_from_data(data), self.get_y_from_data(data))
@@ -69,7 +87,7 @@ class PredictionModel:
         pass
 
 
-    # This function predicts on X (data with target), returning the ground truth, the prediction, and a default prediction score (and possibly other scores)
+    # This function predicts on X (data with target), returning the prediction and a default prediction score (and possibly other scores)
     def score(self, data):
         pass
     
@@ -95,7 +113,8 @@ class ClassificationModel(PredictionModel):
 
     # This function returns y (target) from data with target
     def get_y_from_data(self, data):
-        return data['E_target']
+        #return data['E_target']
+        return self.get_etarget_from_data(data)
 
 
     # This function returns the predictions on X (data with target) by the fitted model
@@ -103,12 +122,11 @@ class ClassificationModel(PredictionModel):
         return self.model.predict_proba(self.get_X_from_data(data))[:, 1]
 
 
-    # This function predicts on X (data with target), returning the ground truth, the prediction, and the ROC AUC score, the average precision score, and the Brier score loss
+    # This function predicts on X (data with target), returning the prediction and the ROC AUC score, the average precision score, and the Brier score loss
     def score(self, data):
         y_true = self.get_y_from_data(data)
         y_predict = self.predict(data)
         return {
-            "y_true": y_true.values, 
             "y_predict": y_predict, 
             "score": roc_auc_score(y_true=y_true, 
                                    y_score=y_predict),  # ROC AUC
@@ -241,16 +259,16 @@ class SurvivalModel(PredictionModel):
         return 1 / self.model.predict(self.get_X_from_data(data))  # 1/risk_score
 
 
-    # This function predicts on X (data with target), returning the ground truth, the prediction, and the Harrell's concordance index
+    # This function predicts on X (data with target), returning the prediction and the Harrell's concordance index
     def score(self, data):
-        y_true = data['T_target']
+        event_observed = self.get_etarget_from_data(data)
+        event_times = self.get_ttarget_from_data(data)
         y_predict = self.predict(data)
         return {
-            "y_true": y_true.values, 
             "y_predict": y_predict, 
-            "score": c_index_lifelines(event_times=y_true, 
+            "score": c_index_lifelines(event_times=event_times, 
                                        predicted_scores=y_predict,  # expected lifetime (or monotonic transform, see https://stats.stackexchange.com/questions/352183/use-median-survival-time-to-calculate-cph-c-statistic)
-                                       event_observed=data['E_target'])
+                                       event_observed=event_observed)
         }
         #return self.model.score(self.get_X_from_data(data), self.get_y_from_data(data))  # concordance index
 
@@ -295,7 +313,7 @@ class Cox(SurvivalModel):
 
     # This function plots and saves the model calibration curves
     def save_calibration(self, data, out_path, dpi):
-        times = data['T_target'].copy()
+        times = self.get_ttarget_from_data(data).copy()
         # Lower and upper time extremes for calibration (based on quantiles)
         low = int(np.percentile(times, 2.5))  #int(min(times) + 0.5 * np.std(times))
         high = int(np.percentile(times, 97.5))  #int(max(times) - 0.5 * np.std(times))
@@ -322,7 +340,7 @@ class DeepSurv(SurvivalModel):
 
     # This function fits the model on X (data with target)
     def fit(self, data):
-        self.model.fit(X=self.get_X_from_data(data), T=data['T_target'], E=data['E_target'],
+        self.model.fit(X=self.get_X_from_data(data), T=self.get_ttarget_from_data(data), E=self.get_etarget_from_data(data),
                        init_method='glorot_uniform', optimizer='adam', lr=self.lr, num_epochs=self.num_epochs, 
                        dropout=self.dropout, batch_normalization=self.batch_normalization)
         
@@ -501,7 +519,8 @@ class ClusteringModel(PredictionModel):
 
     # This function returns y (target) from data with target
     def get_y_from_data(self, data):
-        return data['E_target']
+        #return data['E_target']
+        return self.get_etarget_from_data(data)
 
 
     # This function returns the predictions on X (data with target) by the fitted model
@@ -512,10 +531,8 @@ class ClusteringModel(PredictionModel):
 
     # This function predicts on X (data with target), returning the ground truth, the prediction, and the Silhouette score (or None if only one cluster is identified)
     def score(self, data):
-        y_true = None  # no true label (clustering is unsupervised)
         y_predict = self.predict(data)
         return {
-            "y_true": y_true, 
             "y_predict": y_predict, 
             "score": silhouette_score(X=self.get_X_from_data(data), labels=y_predict) if self.num_clusters() > 1 else None
         }
